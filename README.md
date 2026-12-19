@@ -18,7 +18,9 @@ Opening `index.html` by double-clicking won't work. It has to come from a web se
 
 - The first visit downloads about 56 MB.
 - Your home folder is saved in your browser. Changes anywhere else reset when you restart.
-- There's no internet inside Linux, so `apt install`, `wget` and `curl` can't reach websites.
+- Linux goes online through a public relay ([Mercury Workshop](https://github.com/MercuryWorkshop)'s `wisp.mercurywork.shop`), because web pages can't open normal network connections. The relay can see which sites Linux visits, so don't type real passwords in there. Change it or turn it off in Settings.
+- `sudo apt update` takes a minute or two. Apps you install are gone after a restart.
+- `ping` and `nmap` results for outside addresses aren't reliable, because the relay only carries TCP connections.
 - It's an emulated PC, so it's much slower than your real one.
 - Ubuntu 18.04 no longer gets standard security updates. That's fine for playing in the browser, but don't use this image as a real server.
 

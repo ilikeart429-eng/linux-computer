@@ -75,7 +75,7 @@ button:focus-visible,input:focus-visible,.item:focus-visible{outline:2px solid v
 <body>
 <svg id="wall" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1600 900" aria-hidden="true"></svg>
 <div id="desk"><div id="icons"></div></div>
-<div id="bar"><button id="menuBtn">Apps</button><div id="tasks"></div><button id="clock"></button></div>
+<div id="bar"><button id="menuBtn">Apps</button><div id="tasks"></div><button id="net"></button><button id="clock"></button></div>
 <input type="file" id="pick" multiple hidden>
 <div id="toast" role="status" hidden></div>
 <div id="boot"><pre id="log"></pre><div id="load"><div id="msg" role="status">Getting ready...</div><progress id="prog" max="1" value="0" aria-label="Loading"></progress></div></div>
@@ -85,7 +85,7 @@ button:focus-visible,input:focus-visible,.item:focus-visible{outline:2px solid v
 const $=s=>document.querySelector(s), HOME="/home/user", KEY="real-linux-v1";
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p)a=="class"?e.className=p[a]:a=="html"?e.innerHTML=p[a]:a.startsWith("on")?e[a]=p[a]:e.setAttribute(a,p[a]);e.append(...k);return e};
 /* ---------- files: the real /home/user, which the page and Linux share ---------- */
-let E,F,conf={wall:0,light:false};
+let E,F,conf={wall:0,light:false,net:true,relay:""};
 const base=p=>p.slice(p.lastIndexOf("/")+1), dir=p=>p.slice(0,p.lastIndexOf("/"))||"/", join=(a,b)=>a+"/"+b, rel=p=>p.slice(HOME.length+1);
 const DIR=0o040000,REG=0o100000,LNK=0o120000,FMT=0o170000,now=()=>Math.round(Date.now()/1000);
 const find=p=>p==HOME?{id:0,parentid:-1,name:""}:{...F.SearchPath(rel(p)),name:base(p)};
@@ -117,7 +117,7 @@ async function loadHome(){const r=F.inodes[0];r.uid=r.gid=1000;r.mode=DIR|0o755;
   if(L)for(const e of L){const p=HOME+"/"+e.p,d=stat(dir(p));if(!d)continue;let id;const t=e.mode&FMT;if(t==DIR)id=F.CreateDirectory(base(p),d.id);else if(t==LNK)id=F.CreateSymlink(base(p),d.id,e.l);else id=await F.CreateBinaryFile(base(p),d.id,e.b);Object.assign(F.inodes[id],{mode:e.mode,uid:e.uid,gid:e.gid,mtime:e.m})}
   for(const f of CORE)if(!stat(f))mkdir(f);
   if(!L){const T=s=>new TextEncoder().encode(s);
-    await write(HOME+"/Desktop/Read me.txt",T("Welcome to your Linux computer.\n\nThis is real Linux: a real kernel and real Ubuntu programs, running on a PC emulated inside this page.\n\n- Drag files from your own computer into Downloads to add them.\n- Right-click (or long-press) things for more options.\n- In Terminal, try: uname -a, htop, python3, nano, cmatrix, nsnake\n- \"open file.txt\" in Terminal opens it in a window.\n\nEverything in your home folder is saved in this browser. Changes outside it go back to normal when you restart. There's no internet inside Linux.\n"));
+    await write(HOME+"/Desktop/Read me.txt",T("Welcome to your Linux computer.\n\nThis is real Linux: a real kernel and real Ubuntu programs, running on a PC emulated inside this page.\n\n- Drag files from your own computer into Downloads to add them.\n- Right-click (or long-press) things for more options.\n- In Terminal, try: uname -a, htop, python3, nano, cmatrix, nsnake\n- \"open file.txt\" in Terminal opens it in a window.\n\nEverything in your home folder is saved in this browser. Changes outside it go back to normal when you restart. Linux can go online: try sudo apt update, or wget. Apps you install are gone after a restart.\n"));
     await write(HOME+"/Documents/hello.c",T('#include <stdio.h>\n\n/* Build and run me:  tcc hello.c -o hello && ./hello */\nint main(void) {\n    puts("Hello from a real C program!");\n    return 0;\n}\n'));
     await write(HOME+"/Downloads/hello.sh",T('#!/bin/bash\n# Run me:  bash ~/Downloads/hello.sh\necho "Hello $USER, you are on $(uname -sr)"\nuptime\n'))}
   modes=modeSig();for(const k of ["Write","Rename","Unlink","Link","ChangeSize","set_data","CreateInode"]){const o=F[k];F[k]=function(){changed();return o.apply(this,arguments)}}
@@ -206,11 +206,14 @@ function editor(p,text=""){
   t.oninput=()=>{if(!mod){mod=true;w.setTitle(name())}};t.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key=="s"){e.preventDefault();sv()}};
   const w=win("Text Editor",600,430,[el("div",{class:"tools"},el("button",{class:"btn pri",onclick:sv},"Save")),t],{canClose:()=>!mod||ask("Close without saving your changes?",{ok:"Close without saving"})});w.setTitle(name());t.focus()}
 async function viewer(p){const x=ext(p),ty=IMG[x]||AV[x],u=URL.createObjectURL(new Blob([await read(p)],{type:ty})),m=IMG[x]?el("img",{alt:base(p),src:u}):el(ty.startsWith("audio")?"audio":"video",{controls:"",src:u});m.onerror=()=>toast(`This browser can't show ${base(p)}.`);win(base(p),620,460,[el("div",{class:"view"},m)],{onclose:()=>URL.revokeObjectURL(u)})}
+const RELAY="wisps://wisp.mercurywork.shop/v86/";
+const online=()=>{const a=E?.network_adapter,w=a?.wispws||a?.socket;return w?.readyState==1},netText=()=>!conf.net?"Internet off":online()?"Online":"Connecting...";
 const WALLS=[["Harbour","#163c3a","#2c5f58"],["Dusk","#3b2740","#8a4a52"],["Ocean","#12304f","#2b6c96"],["Clay","#5a2c1c","#b06a3b"],["Night","#101417","#2d383d"]];
 function settings(){const ws=el("div",{class:"sw"}),lt=el("button",{class:"btn"});
   const draw=()=>{ws.replaceChildren(...WALLS.map((x,i)=>el("button",{"aria-label":x[0],title:x[0],class:conf.wall==i?"on":"",style:`background:linear-gradient(135deg,${x[1]},${x[2]})`,onclick:()=>{conf.wall=i;look();saveConf();draw()}})));lt.textContent=conf.light?"Switch to dark":"Switch to light"};
   lt.onclick=()=>{conf.light=!conf.light;look();saveConf();draw()};draw();let total=0;walk((p,i)=>total+=(i.mode&FMT)==REG?i.size:0);
-  win("Settings",450,450,[el("div",{class:"set"},el("section",{},el("h2",{},"Wallpaper"),ws),el("section",{},el("h2",{},"Windows"),lt),el("section",{},el("h2",{},"Your files"),el("p",{},`Your home folder uses ${human(total)}. It's saved in this browser, on this device. Clearing site data deletes it.`),el("button",{class:"btn",onclick:wipe},"Delete everything and reset")))])}
+  win("Settings",450,450,[el("div",{class:"set"},el("section",{},el("h2",{},"Wallpaper"),ws),el("section",{},el("h2",{},"Windows"),lt),el("section",{},el("h2",{},"Internet"),el("p",{},"Web pages can't open normal network connections, so Linux goes online through a public relay run by Mercury Workshop. The relay can see which sites Linux visits, and anything sent over plain http. Don't type real passwords in here."),el("input",{class:"path",style:"width:100%;margin-bottom:8px","aria-label":"Relay address",spellcheck:"false",value:conf.relay||RELAY}),el("div",{class:"tools",style:"padding:0;border:0"},el("button",{class:"btn",onclick:e=>setNet(true,e.target.closest("section").querySelector("input").value.trim())},conf.net?"Use this relay":"Turn on"),...(conf.net?[el("button",{class:"btn",onclick:()=>setNet(false)},"Turn off")]:[]))),el("section",{},el("h2",{},"Your files"),el("p",{},`Your home folder uses ${human(total)}. It's saved in this browser, on this device. Clearing site data deletes it.`),el("button",{class:"btn",onclick:wipe},"Delete everything and reset")))])}
+async function setNet(on,relay){if(on&&!/^(wss?|wisps?):\/\/[^\s]+$/.test(relay))return toast("A relay address starts with wisps:// or wss://");if(!await ask("Linux needs to restart to change this. Your home folder is kept.",{ok:"Restart"}))return;conf.net=on;if(on)conf.relay=relay==RELAY?"":relay;saveConf();restart()}
 async function wipe(){if(await ask("Delete every file and start fresh? This can't be undone.",{ok:"Delete and reset"})){wiping=true;await saving;try{await dbDo("readwrite",s=>s.delete("home"));localStorage.removeItem(KEY)}catch(e){}location.reload()}}
 async function restart(){dirty=true;await save();await saving;location.reload()}
 /* ---------- terminals: four real consoles, /dev/hvc0 to /dev/hvc3 ---------- */
@@ -229,14 +232,15 @@ function terminal(cwd){const t=terms.find(t=>!t.win&&(!cwd||!t.used))||(!cwd&&te
 function look(){const w=WALLS[conf.wall]||WALLS[0];document.body.classList.toggle("light",!!conf.light);document.body.style.setProperty("--wall",w[1]);let p="";for(let i=0;i<17;i++){const y=120+i*58;p+=`<path d="M-20 ${y} C 260 ${y-150+i*9} 420 ${y+120-i*6} 760 ${y-30} S 1290 ${y-170+i*14} 1620 ${y+20}" stroke="${w[2]}" stroke-width="${i%4?1.5:4}" fill="none"/>`}$("#wall").innerHTML=`<path fill="${w[1]}" d="M0 0h1600v900H0z"/>`+p}
 const APPS=[["Files",()=>files()],["Terminal",()=>terminal()],["Text Editor",()=>editor()],["Settings",settings]];let deskSig="";
 function icons(){const D=HOME+"/Desktop",k=stat(D)?.d?kids(D).filter(p=>base(p)[0]!="."):[],s=k.map(p=>p+iconOf(p)).join("\n");if(s==deskSig)return;deskSig=s;$("#icons").replaceChildren(item(null,"dir","Home",()=>files(HOME)),item(null,"down","Downloads",()=>files(HOME+"/Downloads")),item(null,"term","Terminal",()=>terminal()),item(null,"trash","Trash",()=>files(TR)),...k.map(p=>item(p,iconOf(p),base(p),()=>openPath(p),e=>fileMenu(e,p))))}
+const netTick=()=>{const b=$("#net"),t=netText();if(b.textContent!=t)b.textContent=t};
 const tick=()=>$("#clock").textContent=new Date().toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"});
 function desktop(){
   $("#menuBtn").onclick=()=>document.querySelector(".pop")?closePop():popup(6,38,[...APPS,0,["Restart",restart]]);
   desk.oncontextmenu=e=>{if(e.target==desk||e.target.id=="icons"){e.preventDefault();dirMenu(e,HOME+"/Desktop")}};dropZone(desk,()=>HOME+"/Desktop");
-  tick();setInterval(tick,5000);$("#clock").onclick=()=>toast(new Date().toLocaleDateString([],{dateStyle:"full"}));
+  tick();setInterval(tick,5000);netTick();setInterval(netTick,1000);$("#net").onclick=settings;$("#clock").onclick=()=>toast(new Date().toLocaleDateString([],{dateStyle:"full"}));
   deskSig="\0";icons();subs.add(icons);$("#boot").remove();terminal()}
 /* ---------- power on ---------- */
-const PARTS=[["bzImage",3486208],["disk.0",20971520],["disk.1",20971520],["disk.2",10625024],["v86.wasm",1994187],["seabios.bin",131072],["vgabios.bin",36352]];
+const PARTS=[["bzImage",3486208],["disk.0",20971520],["disk.1",20971520],["disk.2",10629120],["v86.wasm",1994187],["seabios.bin",131072],["vgabios.bin",36352]];
 async function power(){
   const log=$("#log"),msg=$("#msg"),prog=$("#prog"),fail=m=>{msg.textContent=m;prog.hidden=true};
   if(location.protocol=="file:")return fail("Linux can't start from a file on your computer. Put this folder on GitHub Pages (or any web server) and open it there.");
@@ -248,8 +252,8 @@ async function power(){
   msg.textContent="Starting Linux...";prog.removeAttribute("value");
   const tz=-new Date().getTimezoneOffset(),a=Math.abs(tz),hm=`${String(a/60|0).padStart(2,"0")}${a%60?String(a%60).padStart(2,"0"):""}`,hc=`${a/60|0}${a%60?":"+a%60:""}`,TZ=`<${tz<0?"-":"+"}${hm}>${tz<0?"":"-"}${hc}`;
   const small=(navigator.deviceMemory||8)<4||matchMedia("(pointer:coarse)").matches;
-  E=new V86({wasm_fn:async i=>(await WebAssembly.instantiate(by("v86.wasm"),i)).instance.exports,memory_size:(small?256:512)<<20,vga_memory_size:2<<20,bios:{buffer:by("seabios.bin")},vga_bios:{buffer:by("vgabios.bin")},bzimage:{buffer:by("bzImage")},hda:{buffer:img.buffer},filesystem:{},virtio_console:true,uart1:true,disable_speaker:true,disable_keyboard:true,disable_mouse:true,autostart:false,
-    cmdline:`console=ttyS0 root=/dev/sda ro rootfstype=squashfs init=/sbin/webinit tsc=reliable TZ=${TZ}`});
+  E=new V86({wasm_fn:async i=>(await WebAssembly.instantiate(by("v86.wasm"),i)).instance.exports,memory_size:(small?256:512)<<20,vga_memory_size:2<<20,bios:{buffer:by("seabios.bin")},vga_bios:{buffer:by("vgabios.bin")},bzimage:{buffer:by("bzImage")},hda:{buffer:img.buffer},filesystem:{},net_device:conf.net?{type:"virtio",relay_url:conf.relay||RELAY}:{type:"none"},virtio_console:true,uart1:true,disable_speaker:true,disable_keyboard:true,disable_mouse:true,autostart:false,
+    cmdline:`console=ttyS0 root=/dev/sda ro rootfstype=squashfs init=/sbin/webinit tsc=reliable TZ=${TZ}${conf.net?" net=on":""}`});
   let line="";const put=()=>{log.append(ansi(line.replace(/\r/g,"")+"\n"));while(log.childNodes.length>400)log.firstChild.remove();log.scrollTop=log.scrollHeight;line=""};
   E.add_listener("serial0-output-byte",b=>{if(b==10){if(log.isConnected)put();else line=""}else line+=String.fromCharCode(b)});
   const slow=setTimeout(()=>msg.textContent="Still starting. This can take a minute on slower devices.",40000);

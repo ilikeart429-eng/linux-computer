@@ -18,6 +18,11 @@ ok "Mounted system folders"
 hostname linux; ip link set lo up
 ok "Started local network"
 mount -t 9p -o trans=virtio,version=9p2000.L,msize=131072 host9p /home/user && ok "Mounted /home/user"
+# "net=on" is passed by the web page when the internet setting is on.
+if [ "$net" = on ]; then
+  eth=$(ls /sys/class/net | grep -m1 "^eth")
+  [ -n "$eth" ] && { ip link set "$eth" up; busybox udhcpc -b -S -i "$eth" -t 20 -T 2 -s /usr/share/udhcpc/web.script >/dev/null 2>&1 & ok "Started internet connection"; }
+fi
 [ -n "$TZ" ] && echo "export TZ='$TZ'" > /etc/profile.d/tz.sh
 for f in /etc/skel/.[a-z]*; do [ -e "/home/user/${f##*/}" ] || { cp "$f" /home/user/; chown 1000:1000 "/home/user/${f##*/}"; }; done
 for n in 0 1 2 3; do
