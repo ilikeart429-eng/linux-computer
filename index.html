@@ -240,16 +240,17 @@ function desktop(){
   tick();setInterval(tick,5000);netTick();setInterval(netTick,1000);$("#net").onclick=settings;$("#clock").onclick=()=>toast(new Date().toLocaleDateString([],{dateStyle:"full"}));
   deskSig="\0";icons();subs.add(icons);$("#boot").remove();terminal()}
 /* ---------- power on ---------- */
-const PARTS=[["bzImage",3486208],["disk.0",20971520],["disk.1",20971520],["disk.2",10629120],["v86.wasm",1994187],["seabios.bin",131072],["vgabios.bin",36352]];
+const PARTS=[["bzImage",3486208,"7faff6e2e9"],["disk.0",20971520,"ef5f8ec4af"],["disk.1",20971520,"e55a744557"],["disk.2",10629120,"ff6cb8fb12"],["v86.wasm",1994187,"89743e8a7c"],["seabios.bin",131072,"73e3f35910"],["vgabios.bin",36352,"a4bc0d80cc"]];
 async function power(){
   const log=$("#log"),msg=$("#msg"),prog=$("#prog"),fail=m=>{msg.textContent=m;prog.hidden=true};
   if(location.protocol=="file:")return fail("Linux can't start from a file on your computer. Put this folder on GitHub Pages (or any web server) and open it there.");
   if(typeof WebAssembly!="object")return fail("This browser can't run Linux because it doesn't support WebAssembly.");
   let got=0,bad=false;const all=PARTS.reduce((s,p)=>s+p[1],0);
-  const get=async([n,size])=>{const r=await fetch(n);if(!r.ok)throw Error(`${n} is missing (error ${r.status}). Check that every file was uploaded.`);const b=new Uint8Array(size),rd=r.body.getReader();let o=0;for(;;){const{done,value}=await rd.read();if(done)break;if(o+value.length>size)throw Error(`${n} is the wrong size. Upload it again.`);b.set(value,o);o+=value.length;got+=value.length;if(bad)return b;prog.value=got/all;msg.textContent=`Downloading Linux: ${(got/1048576).toFixed(0)} of ${(all/1048576).toFixed(0)} MB`}if(o!=size)throw Error(`${n} is the wrong size. Upload it again.`);return b};
-  let parts;try{parts=await Promise.all(PARTS.map(get))}catch(e){bad=true;return fail(e.message=="Failed to fetch"?"The download was cut off. Refresh to try again.":e.message)}
+  const stale=()=>Object.assign(Error("The site has just been updated and some files are still old. Wait a minute, then refresh."),{stale:true});
+  const get=async([n,size,v])=>{const r=await fetch(`${n}?v=${v}`);if(!r.ok)throw Error(`${n} is missing (error ${r.status}). Check that every file was uploaded.`);const b=new Uint8Array(size),rd=r.body.getReader();let o=0;for(;;){const{done,value}=await rd.read();if(done)break;if(o+value.length>size)throw stale();b.set(value,o);o+=value.length;got+=value.length;if(bad)return b;prog.value=got/all;msg.textContent=`Downloading Linux: ${(got/1048576).toFixed(0)} of ${(all/1048576).toFixed(0)} MB`}if(o!=size)throw stale();return b};
+  let parts;try{parts=await Promise.all(PARTS.map(get))}catch(e){bad=true;if(e.stale){let again=false;try{again=!sessionStorage.getItem("retried");sessionStorage.setItem("retried","1")}catch(_){}if(again){msg.textContent="Getting the latest version...";await fetch(location.href,{cache:"reload"}).catch(()=>{});return location.reload()}}return fail(e.message=="Failed to fetch"?"The download was cut off. Refresh to try again.":e.message)}
   const by=n=>parts[PARTS.findIndex(p=>p[0]==n)].buffer,dk=parts.filter((_,i)=>PARTS[i][0].startsWith("disk.")),img=new Uint8Array(dk.reduce((s,d)=>s+d.length,0));let o=0;for(const d of dk){img.set(d,o);o+=d.length}
-  msg.textContent="Starting Linux...";prog.removeAttribute("value");
+  try{sessionStorage.removeItem("retried")}catch(e){}msg.textContent="Starting Linux...";prog.removeAttribute("value");
   const tz=-new Date().getTimezoneOffset(),a=Math.abs(tz),hm=`${String(a/60|0).padStart(2,"0")}${a%60?String(a%60).padStart(2,"0"):""}`,hc=`${a/60|0}${a%60?":"+a%60:""}`,TZ=`<${tz<0?"-":"+"}${hm}>${tz<0?"":"-"}${hc}`;
   const small=(navigator.deviceMemory||8)<4||matchMedia("(pointer:coarse)").matches;
   E=new V86({wasm_fn:async i=>(await WebAssembly.instantiate(by("v86.wasm"),i)).instance.exports,memory_size:(small?256:512)<<20,vga_memory_size:2<<20,bios:{buffer:by("seabios.bin")},vga_bios:{buffer:by("vgabios.bin")},bzimage:{buffer:by("bzImage")},hda:{buffer:img.buffer},filesystem:{},net_device:conf.net?{type:"virtio",relay_url:conf.relay||RELAY}:{type:"none"},virtio_console:true,uart1:true,disable_speaker:true,disable_keyboard:true,disable_mouse:true,autostart:false,
