@@ -223,7 +223,9 @@ function makeTerms(){for(let i=0;i<4;i++){const x=new Terminal({fontFamily:'"Ubu
   t.send=s=>{const b=enc.encode(s);for(let j=0;j<b.length;j+=256)t.q.push(b.slice(j,j+256));pump(t)};
   x.onData(d=>{t.used=true;t.send(d)});x.onBinary(d=>t.send(d));x.onResize(()=>sizeTerm(t));terms.push(t)}}
 const sizeTerm=t=>E.serial_send_bytes(1,enc.encode(`size ${t.i} ${t.x.rows} ${t.x.cols}\n`));
-function pump(t){if(t.busy||!t.q.length)return;E.bus.send(`virtio-console${t.i}-input-bytes`,t.q.shift());if(t.q.length){t.busy=true;setTimeout(()=>{t.busy=false;pump(t)},25)}}
+// The emulator throws input away when Linux has no buffer ready, so wait for one and join up waiting keys.
+const canTake=t=>{const q=E.v86?.cpu?.devices?.virtio_console?.virtio?.queues?.[t.i?t.i*2+2:0];return q?.has_request?q.has_request():true};
+function pump(t){if(t.busy||!t.q.length)return;if(canTake(t)){let n=0,k=0;while(k<t.q.length&&n+t.q[k].length<=256)n+=t.q[k++].length;const b=new Uint8Array(n);let o=0;for(const c of t.q.splice(0,k)){b.set(c,o);o+=c.length}E.bus.send(`virtio-console${t.i}-input-bytes`,b)}t.busy=true;setTimeout(()=>{t.busy=false;pump(t)},12)}
 function terminal(cwd){const t=terms.find(t=>!t.win&&(!cwd||!t.used))||(!cwd&&terms.findLast(t=>t.win));if(!t)return toast("All the terminals are in use. Type cd in one of them instead.");if(t.win)return t.win.focus(),t.x.focus();
   const ro=new ResizeObserver(()=>{if(t.host.offsetWidth&&t.host.offsetHeight)t.fit.fit()});
   t.win=win("Terminal "+(t.i+1),690,430,[t.host],{onclose:()=>{ro.disconnect();t.win=null}});if(!t.x.element)t.x.open(t.host);ro.observe(t.host);t.fit.fit();sizeTerm(t);t.x.focus();t.host.onclick=()=>t.x.focus();
