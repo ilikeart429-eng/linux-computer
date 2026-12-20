@@ -25,3 +25,17 @@ Opening `index.html` by double-clicking won't work. It has to come from a web se
 - Ubuntu 18.04 no longer gets standard security updates. That's fine for playing in the browser, but don't use this image as a real server.
 
 Licences and source links are in `LICENSES.txt`. The files used to build the system are in `build/`.
+
+## Local AI chat (`/ai/`)
+
+A chat page for Ollama running on your own computer, at `https://ilikeart429-eng.github.io/linux-computer/ai/`. Drop in files of any size, and save anything the AI makes.
+
+First let the page talk to Ollama. Paste this in the Mac Terminal, then quit Ollama from the menu bar and open it again (run it again after restarting your Mac):
+
+```
+launchctl setenv OLLAMA_ORIGINS "https://ilikeart429-eng.github.io"
+```
+
+- Big files are read a piece at a time and never loaded whole. The AI can only take in a few thousand words, so for big files it gets the parts that best match your question.
+- Saving into a folder works in Chrome and Edge. Other browsers download the files instead.
+- Chats are kept in your browser only.
