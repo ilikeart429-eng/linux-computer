@@ -26,15 +26,17 @@ Opening `index.html` by double-clicking won't work. It has to come from a web se
 
 Licences and source links are in `LICENSES.txt`. The files used to build the system are in `build/`.
 
-## Local AI chat (`/ai/`)
+## Local AI (`ai/`)
 
-A chat page for Ollama running on your own computer, at `https://ilikeart429-eng.github.io/linux-computer/ai/`. Drop in files of any size, and save anything the AI makes.
+A chat page for Ollama that runs at `http://localhost:8765` on your own Mac. Drop in files of any size, and save anything the AI makes.
 
-First let the page talk to Ollama. Paste this in the Mac Terminal, then quit Ollama from the menu bar and open it again (run it again after restarting your Mac):
+Install it and start it (paste in the Mac Terminal):
 
 ```
-launchctl setenv OLLAMA_ORIGINS "https://ilikeart429-eng.github.io"
+curl -fsSL https://raw.githubusercontent.com/ilikeart429-eng/linux-computer/main/ai/install.sh | bash
 ```
+
+After that, open a new Terminal window and type `localai` to start it. Keep that window open while you use it. It uses the Perl that comes with every Mac, so there's nothing else to install, and Ollama trusts localhost pages without any setup.
 
 - Big files are read a piece at a time and never loaded whole. The AI can only take in a few thousand words, so for big files it gets the parts that best match your question.
 - Saving into a folder works in Chrome and Edge. Other browsers download the files instead.

@@ -338,13 +338,13 @@ function msgEl(m,i){
   const tools=live?null:el("div",{class:"tools"},el("button",{onclick:()=>{navigator.clipboard.writeText(m.content);toast("Copied")}},"Copy"),i==cur.messages.length-1?el("button",{onclick:retry},"Try again"):null);
   return el("div",{class:"msg bot"+(live?" busy":"")},el("div",{class:"av"}),el("div",{},body,tools))}
 function hero(){const ideas=[["Make a game","A snake game in one HTML file"],["Explain a file","Drop in a log, script or CSV and ask about it"],["Write a script","A bash script that tidies my Downloads folder"],["Learn something","Explain how Wi-Fi encryption works, simply"]];
-  const origin=location.origin.startsWith("http")?location.origin:"*";
+  const origin=location.origin.startsWith("http")?location.origin:"*",local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   return el("div",{class:"hero"},el("h1",{html:"What are we <span>making</span><em>_</em>"}),el("p",{},"Your own AI, running on this computer. Drop in files of any size, and save anything it makes."),
     online?el("div",{class:"ideas"},...ideas.map(([a,b])=>el("button",{class:"idea",onclick:()=>{$("#input").value=b;autosize();$("#input").focus()}},el("b",{},a),el("span",{},b)))):
     el("div",{class:"setup"},el("h2",{},"Can't reach Ollama yet"),el("div",{style:"color:var(--dim)"},"This page checks every few seconds, so it'll connect as soon as it can."),
       el("ol",{},el("li",{html:"<b>Open the Ollama app</b> on this computer."}),
-        el("li",{},el("b",{},"Let this page use it."),` Paste this in your Mac's Terminal, then quit Ollama from the menu bar and open it again:`,el("code",{class:"cmd"},`launchctl setenv OLLAMA_ORIGINS "${origin}"`),el("div",{style:"font-size:13px;margin-top:5px"},"After restarting your Mac you'll need to run it again.")),
-        el("li",{html:"<b>If the browser asks</b> to let this site look for devices or apps on your network, press <b>Allow</b>."}),
+        local?el("li",{html:"<b>Check Ollama is running.</b> Its llama should be in the menu bar at the top of your screen."}):el("li",{},el("b",{},"Let this page use it."),` Paste this in your Mac's Terminal, then quit Ollama from the menu bar and open it again:`,el("code",{class:"cmd"},`launchctl setenv OLLAMA_ORIGINS "${origin}"`),el("div",{style:"font-size:13px;margin-top:5px"},"After restarting your Mac you'll need to run it again.")),
+        local?null:el("li",{html:"<b>If the browser asks</b> to let this site look for devices or apps on your network, press <b>Allow</b>."}),
         el("li",{},el("b",{},"No AI yet?")," Run ",el("code",{},"ollama pull llama3.2")," in Terminal."))))}
 function render(){blockMap.clear();const inner=$("#inner");if(!cur||!cur.messages.length){inner.replaceChildren(hero())}else inner.replaceChildren(...cur.messages.map(msgEl));renderSide();renderFiles();
   if(cur?.messages.length){const L=$("#log");L.style.scrollBehavior="auto";L.scrollTop=L.scrollHeight;L.style.scrollBehavior=""}}
